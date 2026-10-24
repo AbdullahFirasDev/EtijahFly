@@ -36,7 +36,10 @@ $env:PGPASSWORD = 'postgres'
 & psql -h 127.0.0.1 -p 54322 -U postgres -w -tc "SELECT 1 FROM pg_database WHERE datname = 'etijahfly_e2e'" | Out-String | ForEach-Object {
     if ($_.Trim() -ne '1') { & psql -h 127.0.0.1 -p 54322 -U postgres -w -c 'CREATE DATABASE etijahfly_e2e' | Out-Null }
 }
-& redis-cli --scan --pattern 'etijahfly_e2e_*' | ForEach-Object { & redis-cli del $_ | Out-Null }
+# Clear the previous run's cache and rate-limit counters (back-to-back runs otherwise hit 429 on login).
+# Laravel's cache connection uses Redis DB 1 and puts "<app>-database-" before CACHE_PREFIX; KEYS is
+# used because this Windows redis-cli's --scan ignores -n.
+& redis-cli -n 1 --raw keys '*etijahfly_e2e_*' | Where-Object { $_ } | ForEach-Object { & redis-cli -n 1 del $_ | Out-Null }
 
 Push-Location $backend
 & php artisan config:clear | Out-Null
@@ -72,6 +75,9 @@ try {
     $env:E2E_PARTNER_URL = 'http://127.0.0.1:3100'
     $env:E2E_ADMIN_URL = 'http://127.0.0.1:3101'
 
+    # Windows PowerShell 5.1 turns any stderr line of a native program (e.g. a Node warning) into a
+    # terminating error under 'Stop'; the suites' results come from their exit codes instead.
+    $ErrorActionPreference = 'Continue'
     Push-Location (Join-Path $root 'apps\partner-portal'); & npx playwright test; if ($LASTEXITCODE -ne 0) { $exit = 1 }; Pop-Location
     Push-Location (Join-Path $root 'apps\admin-portal'); & npx playwright test; if ($LASTEXITCODE -ne 0) { $exit = 1 }; Pop-Location
 }
