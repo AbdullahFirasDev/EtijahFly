@@ -39,8 +39,12 @@ switch ($Action) {
             for ($i = 0; $i -lt 30 -and -not (Test-Port $pgPort); $i++) { Start-Sleep -Milliseconds 500 }
         }
         if (-not (Test-Port $redisPort)) {
+            # Append-only file: queued jobs (booking PDFs, notifications) waiting for a worker must
+            # survive a Redis restart; without it they were silently lost.
+            $redisData = Join-Path $tools 'redis-data'
+            New-Item -ItemType Directory -Force $redisData | Out-Null
             Start-Process -WindowStyle Hidden -FilePath (Get-Command redis-server).Source `
-                -ArgumentList "--port $redisPort --bind 127.0.0.1 --save `"`" --appendonly no"
+                -ArgumentList "--port $redisPort --bind 127.0.0.1 --save `"`" --appendonly yes --dir `"$redisData`""
             Start-Sleep -Seconds 1
         }
         & $PSCommandPath status
