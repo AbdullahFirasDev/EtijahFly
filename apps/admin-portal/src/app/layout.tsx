@@ -7,9 +7,11 @@ import { I18nProvider } from '@/lib/i18n'
 import { LOCALE_COOKIE, resolveLocale } from '@/lib/locale'
 import './globals.css'
 
+// Only the weights the UI uses: next/font preloads every listed weight, and an unused one (700 was)
+// makes the browser warn that a preloaded font file went unused.
 const plex = IBM_Plex_Sans_Arabic({
   subsets: ['arabic', 'latin'],
-  weight: ['400', '500', '600', '700'],
+  weight: ['400', '500', '600'],
   variable: '--font-plex-arabic',
   display: 'swap',
 })
