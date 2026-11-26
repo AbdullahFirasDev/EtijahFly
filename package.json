@@ -35,3 +35,7 @@
     "@supabase/supabase-js": "^2.118.0"
   }
 }
+  },
+  "overrides": {
+    "eslint": "^10.15.0",
+    "readdir-glob": "^4.0.0"
